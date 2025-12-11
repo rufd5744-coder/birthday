@@ -1,0 +1,232 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Happy Birthday | Vibe Card</title>
+    <!-- 引入漂亮的字体 -->
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;500;700&display=swap" rel="stylesheet">
+    <style>
+        /* --- 基础设定 & 氛围背景 --- */
+        :root {
+            --primary: #ff00cc;
+            --secondary: #333399;
+            --bg-dark: #0f0c29;
+            --glass: rgba(255, 255, 255, 0.05);
+            --border: rgba(255, 255, 255, 0.1);
+        }
+
+        body {
+            margin: 0;
+            padding: 0;
+            height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-family: 'Outfit', sans-serif;
+            background: linear-gradient(135deg, #0f0c29, #302b63, #24243e);
+            color: white;
+            overflow: hidden;
+            perspective: 1000px;
+        }
+
+        /* 动态流动的背景光斑 */
+        .orb {
+            position: absolute;
+            border-radius: 50%;
+            filter: blur(80px);
+            z-index: -1;
+            animation: float 10s infinite ease-in-out;
+            opacity: 0.6;
+        }
+        .orb-1 { width: 300px; height: 300px; background: #ff00cc; top: -50px; left: -50px; }
+        .orb-2 { width: 400px; height: 400px; background: #333399; bottom: -100px; right: -100px; animation-delay: -5s; }
+
+        /* --- 卡片主体 (毛玻璃风格) --- */
+        .card {
+            position: relative;
+            width: 320px;
+            padding: 40px 30px;
+            background: var(--glass);
+            backdrop-filter: blur(16px);
+            -webkit-backdrop-filter: blur(16px);
+            border: 1px solid var(--border);
+            border-radius: 24px;
+            text-align: center;
+            box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.5);
+            transform-style: preserve-3d;
+            transition: transform 0.3s ease;
+        }
+
+        .card:hover {
+            transform: translateY(-5px) scale(1.02);
+            box-shadow: 0 30px 60px -12px rgba(255, 0, 204, 0.15);
+            border-color: rgba(255, 255, 255, 0.3);
+        }
+
+        /* --- 内容元素 --- */
+        .cake-icon {
+            font-size: 60px;
+            margin-bottom: 20px;
+            display: inline-block;
+            filter: drop-shadow(0 0 15px rgba(255, 165, 0, 0.6));
+            animation: bounce 2s infinite;
+        }
+
+        h1 {
+            font-size: 2.5rem;
+            margin: 0 0 10px 0;
+            background: linear-gradient(to right, #fff, #ffccff);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            font-weight: 700;
+            letter-spacing: -1px;
+        }
+
+        p {
+            font-size: 1rem;
+            color: rgba(255, 255, 255, 0.7);
+            line-height: 1.6;
+            margin-bottom: 30px;
+            font-weight: 300;
+        }
+
+        /* --- 交互按钮 (霓虹发光) --- */
+        .wish-btn {
+            background: rgba(255, 255, 255, 0.1);
+            color: white;
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            padding: 12px 32px;
+            border-radius: 50px;
+            font-size: 1rem;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            font-family: inherit;
+            font-weight: 500;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .wish-btn::before {
+            content: '';
+            position: absolute;
+            top: 0; left: -100%;
+            width: 100%; height: 100%;
+            background: linear-gradient(90deg, transparent, rgba(255,255,255,0.2), transparent);
+            transition: 0.5s;
+        }
+
+        .wish-btn:hover {
+            background: #ff00cc;
+            box-shadow: 0 0 20px #ff00cc, 0 0 40px #ff00cc;
+            border-color: transparent;
+            transform: scale(1.05);
+        }
+        
+        .wish-btn:hover::before {
+            left: 100%;
+        }
+
+        .wish-btn:active {
+            transform: scale(0.95);
+        }
+
+        /* --- 动画定义 --- */
+        @keyframes float {
+            0%, 100% { transform: translate(0, 0); }
+            50% { transform: translate(30px, 50px); }
+        }
+
+        @keyframes bounce {
+            0%, 100% { transform: translateY(0); }
+            50% { transform: translateY(-10px) rotate(5deg); }
+        }
+
+        /* 隐藏 canvas 避免干扰布局 */
+        #confetti-canvas {
+            position: fixed;
+            top: 0; left: 0;
+            width: 100%; height: 100%;
+            pointer-events: none;
+            z-index: 999;
+        }
+    </style>
+</head>
+<body>
+
+    <!-- 背景光效 -->
+    <div class="orb orb-1"></div>
+    <div class="orb orb-2"></div>
+
+    <!-- 庆祝特效画布 -->
+    <canvas id="confetti-canvas"></canvas>
+
+    <!-- 卡片主体 -->
+    <div class="card" id="card">
+        <div class="cake-icon">🎂</div>
+        <h1>Happy Birthday</h1>
+        <p>愿你的每一岁都奔走在自己的热爱里。<br>Keep vibing, keep shining.</p>
+        <button class="wish-btn" onclick="makeAWish()">✨ Make a Wish</button>
+    </div>
+
+    <!-- 引入礼花特效库 (轻量级) -->
+    <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+    <script>
+        function makeAWish() {
+            // 1. 播放按钮点击的微小震动
+            const btn = document.querySelector('.wish-btn');
+            
+            // 2. 触发礼花特效 (Confetti)
+            var duration = 3 * 1000;
+            var animationEnd = Date.now() + duration;
+            var defaults = { startVelocity: 30, spread: 360, ticks: 60, zIndex: 999 };
+
+            function randomInRange(min, max) {
+                return Math.random() * (max - min) + min;
+            }
+
+            // 更改按钮文字
+            const originalText = btn.innerText;
+            btn.innerText = "Wish Granted! 💫";
+            
+            // 持续几秒的随机爆炸
+            var interval = setInterval(function() {
+                var timeLeft = animationEnd - Date.now();
+
+                if (timeLeft <= 0) {
+                    clearInterval(interval);
+                    setTimeout(() => btn.innerText = originalText, 2000);
+                    return;
+                }
+
+                var particleCount = 50 * (timeLeft / duration);
+                
+                // 两个源头：左下和右下
+                confetti(Object.assign({}, defaults, { 
+                    particleCount, 
+                    origin: { x: randomInRange(0.1, 0.3), y: Math.random() - 0.2 },
+                    colors: ['#ff00cc', '#333399', '#ffffff', '#00ffff']
+                }));
+                confetti(Object.assign({}, defaults, { 
+                    particleCount, 
+                    origin: { x: randomInRange(0.7, 0.9), y: Math.random() - 0.2 },
+                    colors: ['#ff00cc', '#333399', '#ffffff', '#00ffff']
+                }));
+            }, 250);
+        }
+
+        // 简单的鼠标视差效果 (让卡片跟着鼠标微微倾斜)
+        const card = document.getElementById('card');
+        document.addEventListener('mousemove', (e) => {
+            const x = (window.innerWidth / 2 - e.pageX) / 25;
+            const y = (window.innerHeight / 2 - e.pageY) / 25;
+            card.style.transform = `rotateY(${x}deg) rotateX(${y}deg)`;
+        });
+        
+        // 鼠标移出复位
+        document.addEventListener('mouseleave', () => {
+            card.style.transform = `rotateY(0deg) rotateX(0deg)`;
+        });
+    </script>
+</body>
+</html>
